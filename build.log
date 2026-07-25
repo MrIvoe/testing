@@ -1,0 +1,97 @@
+Running Gradle task 'assembleDebug'...                          
+WARNING: Your app uses the following plugins that apply Kotlin Gradle Plugin (KGP): on_audio_query_android
+Future versions of Flutter will fail to build if your app uses plugins that apply KGP.
+
+Please check the changelogs of these plugins and upgrade to a version that supports Built-in Kotlin.
+If no such version exists, report the issue to the plugin. If necessary, here is a guide on filing
+an issue against a plugin: https://docs.flutter.dev/release/breaking-changes/migrate-to-built-in-kotlin/for-app-developers#report-incompatible-kotlin-gradle-plugin-usage-to-plugin-authors
+
+If you are a plugin author, please migrate your plugin to Built-in Kotlin using this guide: https://docs.flutter.dev/release/breaking-changes/migrate-to-built-in-kotlin/for-plugin-authors
+lib/core/service/tag_io.dart:206:46: Error: The getter 'trackCount' isn't defined for the type 'Metadata'.
+ - 'Metadata' is from 'package:flutter_media_metadata/src/models/metadata.dart' ('../../AppData/Local/Pub/Cache/hosted/pub.dev/flutter_media_metadata-1.0.0+1/lib/src/models/metadata.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'trackCount'.
+        tags[TagField.trackTotal] = metadata.trackCount?.toString();
+                                             ^^^^^^^^^^
+lib/core/service/tag_io.dart:208:45: Error: The getter 'discCount' isn't defined for the type 'Metadata'.
+ - 'Metadata' is from 'package:flutter_media_metadata/src/models/metadata.dart' ('../../AppData/Local/Pub/Cache/hosted/pub.dev/flutter_media_metadata-1.0.0+1/lib/src/models/metadata.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'discCount'.
+        tags[TagField.discTotal] = metadata.discCount?.toString();
+                                            ^^^^^^^^^
+lib/core/service/tag_io.dart:210:43: Error: The getter 'comment' isn't defined for the type 'Metadata'.
+ - 'Metadata' is from 'package:flutter_media_metadata/src/models/metadata.dart' ('../../AppData/Local/Pub/Cache/hosted/pub.dev/flutter_media_metadata-1.0.0+1/lib/src/models/metadata.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'comment'.
+        tags[TagField.comment] = metadata.comment;
+                                          ^^^^^^^
+lib/core/service/tag_io.dart:211:39: Error: The getter 'bpm' isn't defined for the type 'Metadata'.
+ - 'Metadata' is from 'package:flutter_media_metadata/src/models/metadata.dart' ('../../AppData/Local/Pub/Cache/hosted/pub.dev/flutter_media_metadata-1.0.0+1/lib/src/models/metadata.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'bpm'.
+        tags[TagField.bpm] = metadata.bpm?.toString();
+                                      ^^^
+lib/core/service/tag_io.dart:234:57: Error: The getter 'file' isn't defined for the type 'TagIO'.
+ - 'TagIO' is from 'package:ivoe_music/core/service/tag_io.dart' ('lib/core/service/tag_io.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'file'.
+      final metadata = await MetadataRetriever.fromFile(file);
+                                                        ^^^^
+lib/core/service/tag_io.dart:334:20: Error: The setter 'trackName' isn't defined for the type 'Metadata'.
+ - 'Metadata' is from 'package:flutter_media_metadata/src/models/metadata.dart' ('../../AppData/Local/Pub/Cache/hosted/pub.dev/flutter_media_metadata-1.0.0+1/lib/src/models/metadata.dart').
+Try correcting the name to the name of an existing setter, or defining a setter or field named 'trackName'.
+          metadata.trackName = tags[TagField.title];
+                   ^^^^^^^^^
+lib/core/service/tag_io.dart:337:20: Error: The setter 'trackArtistNames' isn't defined for the type 'Metadata'.
+ - 'Metadata' is from 'package:flutter_media_metadata/src/models/metadata.dart' ('../../AppData/Local/Pub/Cache/hosted/pub.dev/flutter_media_metadata-1.0.0+1/lib/src/models/metadata.dart').
+Try correcting the name to the name of an existing setter, or defining a setter or field named 'trackArtistNames'.
+          metadata.trackArtistNames = tags[TagField.artist]?.split(',').map((e) => e.trim()).toList();
+                   ^^^^^^^^^^^^^^^^
+lib/core/service/tag_io.dart:340:20: Error: The setter 'albumName' isn't defined for the type 'Metadata'.
+ - 'Metadata' is from 'package:flutter_media_metadata/src/models/metadata.dart' ('../../AppData/Local/Pub/Cache/hosted/pub.dev/flutter_media_metadata-1.0.0+1/lib/src/models/metadata.dart').
+Try correcting the name to the name of an existing setter, or defining a setter or field named 'albumName'.
+          metadata.albumName = tags[TagField.album];
+                   ^^^^^^^^^
+lib/core/service/tag_io.dart:343:20: Error: The setter 'albumArtistName' isn't defined for the type 'Metadata'.
+ - 'Metadata' is from 'package:flutter_media_metadata/src/models/metadata.dart' ('../../AppData/Local/Pub/Cache/hosted/pub.dev/flutter_media_metadata-1.0.0+1/lib/src/models/metadata.dart').
+Try correcting the name to the name of an existing setter, or defining a setter or field named 'albumArtistName'.
+          metadata.albumArtistName = tags[TagField.albumArtist];
+                   ^^^^^^^^^^^^^^^
+lib/core/service/tag_io.dart:346:20: Error: The setter 'genre' isn't defined for the type 'Metadata'.
+ - 'Metadata' is from 'package:flutter_media_metadata/src/models/metadata.dart' ('../../AppData/Local/Pub/Cache/hosted/pub.dev/flutter_media_metadata-1.0.0+1/lib/src/models/metadata.dart').
+Try correcting the name to the name of an existing setter, or defining a setter or field named 'genre'.
+          metadata.genre = tags[TagField.genre];
+                   ^^^^^
+lib/core/service/tag_io.dart:349:20: Error: The setter 'comment' isn't defined for the type 'Metadata'.
+ - 'Metadata' is from 'package:flutter_media_metadata/src/models/metadata.dart' ('../../AppData/Local/Pub/Cache/hosted/pub.dev/flutter_media_metadata-1.0.0+1/lib/src/models/metadata.dart').
+Try correcting the name to the name of an existing setter, or defining a setter or field named 'comment'.
+          metadata.comment = tags[TagField.comment];
+                   ^^^^^^^
+lib/core/service/tag_io.dart:352:20: Error: The setter 'writerName' isn't defined for the type 'Metadata'.
+ - 'Metadata' is from 'package:flutter_media_metadata/src/models/metadata.dart' ('../../AppData/Local/Pub/Cache/hosted/pub.dev/flutter_media_metadata-1.0.0+1/lib/src/models/metadata.dart').
+Try correcting the name to the name of an existing setter, or defining a setter or field named 'writerName'.
+          metadata.writerName = tags[TagField.composer];
+                   ^^^^^^^^^^
+lib/core/service/tag_io.dart:355:20: Error: The setter 'trackNumber' isn't defined for the type 'Metadata'.
+ - 'Metadata' is from 'package:flutter_media_metadata/src/models/metadata.dart' ('../../AppData/Local/Pub/Cache/hosted/pub.dev/flutter_media_metadata-1.0.0+1/lib/src/models/metadata.dart').
+Try correcting the name to the name of an existing setter, or defining a setter or field named 'trackNumber'.
+          metadata.trackNumber = int.tryParse(tags[TagField.trackNumber] ?? '');
+                   ^^^^^^^^^^^
+lib/core/service/tag_io.dart:358:20: Error: The setter 'year' isn't defined for the type 'Metadata'.
+ - 'Metadata' is from 'package:flutter_media_metadata/src/models/metadata.dart' ('../../AppData/Local/Pub/Cache/hosted/pub.dev/flutter_media_metadata-1.0.0+1/lib/src/models/metadata.dart').
+Try correcting the name to the name of an existing setter, or defining a setter or field named 'year'.
+          metadata.year = int.tryParse(tags[TagField.year] ?? '');
+                   ^^^^
+Target kernel_snapshot_program failed: Exception
+
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:compileFlutterBuildDebug'.
+> Process 'command 'C:\src\flutter\bin\flutter.bat'' finished with non-zero exit value 1
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 16s
+Running Gradle task 'assembleDebug'...                             16.9s
+Gradle task assembleDebug failed with exit code 1

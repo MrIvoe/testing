@@ -1,0 +1,44 @@
+name: ivoe_music
+description: A plugin-based all-in-one music player. Built from scratch in Flutter/Dart.
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: '>=3.2.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # Core
+  path: ^1.9.0
+  path_provider: ^2.1.3
+  sqflite: ^2.3.3+2
+  sqflite_common_ffi: ^2.3.3
+  intl: ^0.20.3
+  logger: ^2.2.0
+  uuid: ^4.4.0
+
+  # Audio Playback
+  just_audio: ^0.9.39
+  audio_service: ^0.18.14
+
+  # Audio Indexing
+  on_audio_query: ^2.9.0
+
+  # Tag Reading/Writing
+  flutter_media_metadata: ^1.0.0
+
+  # UI
+  provider: ^6.1.2
+  flutter_animate: ^4.5.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
