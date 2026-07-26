@@ -26,7 +26,7 @@ dependencies:
   audio_service: ^0.18.14
 
   # Audio Indexing
-  on_audio_query: ^2.9.0
+  # on_audio_query: ^2.9.0 # DISABLED to avoid Gradle/JVM plugin build failure
 
   # Runtime permissions (Android storage/media, notifications for playback service)
   permission_handler: ^11.3.1

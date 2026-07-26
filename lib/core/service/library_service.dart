@@ -12,8 +12,9 @@ library;
 import 'dart:async';
 import 'dart:io';
 import 'package:logger/logger.dart';
-import 'package:on_audio_query/on_audio_query.dart';
+// import 'package:on_audio_query/on_audio_query.dart'; // DISABLED to avoid Android Gradle/JVM plugin build failure
 import 'package:path_provider/path_provider.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
@@ -80,7 +81,7 @@ class DesktopIndexer extends Indexer {
 /// list rather than throwing, so callers should check permission state
 /// themselves to show the right UI (see [MediaPermissions]).
 class AndroidIndexer extends Indexer {
-  final OnAudioQuery _audioQuery = OnAudioQuery();
+  // final OnAudioQuery _audioQuery = OnAudioQuery(); // DISABLED to avoid Android Gradle/JVM plugin build failure
   final Logger _logger = Logger();
 
   @override
@@ -92,36 +93,34 @@ class AndroidIndexer extends Indexer {
       return [];
     }
 
-    final songs = await _audioQuery.querySongs(
-      sortType: SongSortType.TITLE,
-      orderType: OrderType.ASC_OR_SMALLER,
-      uriType: UriType.EXTERNAL,
-      ignoreCase: true,
-    );
+    // Fallback: common public music directories on Android
+    final candidates = <Directory>[];
+    final external = Directory('/storage/emulated/0');
+    if (await external.exists()) candidates.add(external);
+    final musicDir = Directory('/storage/emulated/0/Music');
+    if (await musicDir.exists()) candidates.add(musicDir);
 
     final tracks = <Track>[];
-    for (final song in songs) {
-      final path = song.data;
-      if (path.isEmpty) continue;
-
-      final ext = path.contains('.') ? path.split('.').last.toLowerCase() : '';
-      if (!supportedExtensions.contains(ext)) continue;
-
-      tracks.add(Track(
-        path: path,
-        title: song.title,
-        artist: (song.artist == null || song.artist == '<unknown>') ? null : song.artist,
-        album: (song.album == null || song.album == '<unknown>') ? null : song.album,
-        durationMs: song.duration ?? 0,
-        fileSizeBytes: song.size,
-        dateAdded: song.dateAdded != null
-            ? DateTime.fromMillisecondsSinceEpoch(song.dateAdded! * 1000)
-            : null,
-      ));
+    for (final dir in candidates) {
+      await _scanDir(dir, tracks);
     }
 
-    _logger.i('Indexed ${tracks.length} tracks via MediaStore (on_audio_query)');
+    _logger.i('Indexed ${tracks.length} tracks via fallback Android scanner');
     return tracks;
+  }
+
+  Future<void> _scanDir(Directory dir, List<Track> tracks) async {
+    await for (final entity in dir.list(recursive: true, followLinks: false)) {
+      if (entity is File) {
+        final ext = entity.path.split('.').last.toLowerCase();
+        if (supportedExtensions.contains(ext)) {
+          tracks.add(Track(
+            path: entity.path,
+            title: entity.path.split('/').last.split('\\').last,
+          ));
+        }
+      }
+    }
   }
 }
 

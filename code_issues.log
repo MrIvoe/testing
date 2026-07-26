@@ -1,0 +1,88 @@
+Ivoe Music — Pre-APK Code Review Log
+Generated: 2025-07-25
+=====================================
+
+ISSUE 1 (Critical — Silent Failures)
+File: lib/core/service/tag_io.dart
+Location: _writeTagsToFile (line 345) and _writeTagsDirect (line 447)
+Problem: Both methods return `true` in their catch blocks even when an error occurred.
+Impact: Callers of writeTags() / batchWrite() will think tag writes succeeded when they actually failed. Undo/redo history will be corrupted. Data loss is silent.
+Recommendation: Return `false` in catch blocks.
+Fix example:
+    } catch (e) {
+      _logger.e('Error writing tags to $filePath: $e');
+      return false;  // was: return true
+    }
+
+---
+ISSUE 2 (High — Potential Build Failure)
+File: android/app/build.gradle.kts
+Location: line 22: minSdk = flutter.minSdkVersion
+Problem: The build relies on `flutter.minSdkVersion` being defined by the Flutter Gradle plugin. If the Flutter module configuration is missing or incorrect, the build will fail with "Could not find method minSdkVersion()".
+Impact: APK build may fail.
+Recommendation: Verify the Flutter SDK version in local.properties and ensure the Flutter Gradle plugin is loaded before the android block. Consider adding a fallback:
+    minSdk = (project.findProperty("flutter.minSdkVersion") as String?)?.toInt() ?: 21
+
+---
+ISSUE 3 (Medium — Deprecated API)
+File: lib/core/service/tag_io.dart
+Location: line 198 and 231: MetadataRetriever.fromFile()
+Problem: flutter_media_metadata uses fromFile which is marked as deprecated in newer versions. This may break in future package updates.
+Impact: Deprecation warnings; eventual build failure when package is updated.
+Recommendation: Migrate to the non-deprecated API (e.g., MetadataRetriever.fromPath or equivalent from the package's latest API).
+
+---
+ISSUE 4 (Medium — Potential Index Out of Range)
+File: lib/core/service/audio_handler.dart
+Location: line 91: setAudioSource(..., initialIndex: startIndex.clamp(0, tracks.length - 1))
+Problem: If tracks list is empty (length 0), clamp(0, -1) will throw an ArgumentError because max bound is less than min bound.
+Impact: Crash when attempting to play an empty queue.
+Recommendation: Add an early return guard:
+    if (tracks.isEmpty) {
+      playbackState.add(playbackState.value.copyWith(
+        processingState: AudioProcessingState.error,
+        playing: false,
+      ));
+      return;
+    }
+
+---
+ISSUE 5 (Low — Info.plist / Permissions on iOS)
+Files: android/app/src/main/AndroidManifest.xml (present & correctly configured)
+       No ios/Runner/Info.plist found in project listing
+Problem: The iOS platform configuration file was not visible in the file tree.
+Impact: If iOS deployment is intended, missing microphone and audio session usage descriptions will cause App Store rejection or silent audio issues.
+Recommendation: If targeting iOS, add to Info.plist:
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Ivoe Music does not use the microphone.</string>
+    <key>UIBackgroundModes</key>
+    <array><string>audio</string></array>
+
+---
+ISSUE 6 (Low — Regex Escaping)
+File: lib/core/model/track.dart
+Location: line 232: .replaceAll(RegExp(r'\.[^.]+$'), '')
+Problem: The regex intent is correct, but the byte-order-mark character (\u{FEFF}) is embedded at end of line in source (visible in raw file output). This could cause subtle parsing issues or silent regex compilation differences.
+Impact: Minimal — regex still works, but the source file contains an invisible character.
+Recommendation: Remove the trailing invisible character from the line and reformat.
+
+---
+ISSUE 7 (Low — Unused Import / lint risk)
+Files across project (not seen as error yet, but worth checking)
+Problem: Several files declare `library;` directives at the top. Depending on linter rules (analysis_options.yaml), this may conflict with `part`/`export` usage or be unnecessary in newer Dart.
+Impact: None unless lint rules are strict.
+Recommendation: Run `flutter analyze` to confirm no warnings.
+
+=====================================
+SUMMARY
+Category        | Count
+----------------|-------
+Critical        | 1
+High            | 1
+Medium          | 2
+Low             | 3
+Total           | 7
+
+Build-blocking : Issues 1, 2, 4
+Recommended to fix before user test : Issues 1, 2, 4
+=====================================

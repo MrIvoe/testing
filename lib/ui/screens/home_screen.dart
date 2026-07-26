@@ -30,6 +30,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
+  String? _buildError;
 
   @override
   void initState() {
@@ -41,23 +42,52 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final screens = [
-      LibraryScreen(
-        pluginRegistry: widget.pluginRegistry,
-        playerService: widget.playerService,
-        library: widget.library,
-      ),
-      NowPlayingScreen(
-        playerService: widget.playerService,
-        pluginRegistry: widget.pluginRegistry,
-      ),
-      AlbumsScreen(library: widget.library),
-      ArtistsScreen(library: widget.library),
-      SettingsScreen(pluginRegistry: widget.pluginRegistry),
-    ];
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_buildError != null && mounted) {
+        setState(() {});
+      }
+    });
+
+    Widget screenContent;
+    try {
+      final screens = [
+        LibraryScreen(
+          pluginRegistry: widget.pluginRegistry,
+          playerService: widget.playerService,
+          library: widget.library,
+        ),
+        NowPlayingScreen(
+          playerService: widget.playerService,
+          pluginRegistry: widget.pluginRegistry,
+        ),
+        AlbumsScreen(library: widget.library),
+        ArtistsScreen(library: widget.library),
+        SettingsScreen(pluginRegistry: widget.pluginRegistry),
+      ];
+      screenContent = screens[_currentIndex];
+    } catch (e, st) {
+      debugPrint('HomeScreen build error: $e\n$st');
+      _buildError = '$e';
+      screenContent = Scaffold(
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.error_outline, size: 40),
+              const SizedBox(height: 12),
+              Text('Screen error', style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 8),
+              Text('$_buildError', textAlign: TextAlign.center),
+            ]),
+          ),
+        ),
+      );
+    }
+
+    debugPrint('HomeScreen build ok; route=${_currentIndex}; error=$_buildError');
 
     return Scaffold(
-      body: screens[_currentIndex],
+      body: screenContent,
       bottomNavigationBar: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,
         currentIndex: _currentIndex,
