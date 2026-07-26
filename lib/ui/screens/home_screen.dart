@@ -9,6 +9,7 @@ import '../../core/plugin/audio_plugin.dart';
 import '../../core/plugin/plugin_registry.dart';
 import '../../core/service/player_service.dart';
 import '../../core/service/library_service.dart';
+import '../../core/service/media_permissions.dart';
 
 /// Main home screen with library navigation.
 class HomeScreen extends StatefulWidget {
@@ -51,18 +52,21 @@ class _HomeScreenState extends State<HomeScreen> {
         pluginRegistry: widget.pluginRegistry,
       ),
       AlbumsScreen(library: widget.library),
+      ArtistsScreen(library: widget.library),
       SettingsScreen(pluginRegistry: widget.pluginRegistry),
     ];
 
     return Scaffold(
       body: screens[_currentIndex],
       bottomNavigationBar: BottomNavigationBar(
+        type: BottomNavigationBarType.fixed,
         currentIndex: _currentIndex,
         onTap: (i) => setState(() => _currentIndex = i),
         items: const [
           BottomNavigationBarItem(icon: Icon(Icons.library_music), label: 'Library'),
           BottomNavigationBarItem(icon: Icon(Icons.music_note), label: 'Now Playing'),
           BottomNavigationBarItem(icon: Icon(Icons.album), label: 'Albums'),
+          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Artists'),
           BottomNavigationBarItem(icon: Icon(Icons.settings), label: 'Settings'),
         ],
       ),
@@ -71,7 +75,13 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 /// Library screen — lists all tracks.
-class LibraryScreen extends StatelessWidget {
+///
+/// On Android/iOS this screen owns the permission-request + first-scan
+/// flow: it checks media permission on load, prompts if needed, and runs
+/// the appropriate [Indexer] once access is granted. Previously nothing in
+/// the app ever requested a runtime permission or called an Android
+/// indexer, so the library stayed permanently empty with no explanation.
+class LibraryScreen extends StatefulWidget {
   final PluginRegistry pluginRegistry;
   final PlayerService playerService;
   final TrackLibrary library;
@@ -84,33 +94,188 @@ class LibraryScreen extends StatelessWidget {
   });
 
   @override
+  State<LibraryScreen> createState() => _LibraryScreenState();
+}
+
+enum _LibraryLoadState { checkingPermission, needsPermission, permanentlyDenied, scanning, ready }
+
+class _LibraryScreenState extends State<LibraryScreen> {
+  _LibraryLoadState _state = _LibraryLoadState.checkingPermission;
+  List<Track> _tracks = [];
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _bootstrap();
+  }
+
+  Future<void> _bootstrap() async {
+    if (!MediaPermissions.platformRequiresPermission) {
+      // Desktop platforms: no runtime permission prompt, just load what's
+      // already indexed (folders are configured from Settings).
+      await _loadFromDb();
+      return;
+    }
+
+    final status = await MediaPermissions.currentStatus();
+    if (status == MediaPermissionResult.granted) {
+      await _scanAndLoad();
+    } else if (status == MediaPermissionResult.permanentlyDenied) {
+      setState(() => _state = _LibraryLoadState.permanentlyDenied);
+    } else {
+      setState(() => _state = _LibraryLoadState.needsPermission);
+    }
+  }
+
+  Future<void> _requestPermission() async {
+    final result = await MediaPermissions.request();
+    if (!mounted) return;
+    if (result == MediaPermissionResult.granted) {
+      await _scanAndLoad();
+    } else if (result == MediaPermissionResult.permanentlyDenied) {
+      setState(() => _state = _LibraryLoadState.permanentlyDenied);
+    } else {
+      setState(() => _state = _LibraryLoadState.needsPermission);
+    }
+  }
+
+  Future<void> _scanAndLoad() async {
+    setState(() => _state = _LibraryLoadState.scanning);
+    try {
+      await widget.library.indexTracks(AndroidIndexer());
+      await _loadFromDb();
+    } catch (e) {
+      setState(() {
+        _error = 'Scan failed: $e';
+        _state = _LibraryLoadState.ready;
+      });
+    }
+  }
+
+  Future<void> _loadFromDb() async {
+    final tracks = await widget.library.getAllTracks();
+    if (!mounted) return;
+    setState(() {
+      _tracks = tracks;
+      _state = _LibraryLoadState.ready;
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Library')),
-      body: FutureBuilder<List<Track>>(
-        future: library.getAllTracks(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final tracks = snapshot.data ?? [];
-          if (tracks.isEmpty) {
-            return const Center(child: Text('No tracks found. Add music folders in Settings.'));
-          }
-          return ListView.builder(
-            itemCount: tracks.length,
-            itemBuilder: (context, index) {
-              final track = tracks[index];
-              return ListTile(
-                leading: const Icon(Icons.music_note),
-                title: Text(track.displayName),
-                subtitle: Text(track.displayArtist),
-                trailing: Text(track.durationString),
-                onTap: () => playerService.playTrack(track),
-              );
-            },
+      appBar: AppBar(
+        title: const Text('Library'),
+        actions: [
+          if (_state == _LibraryLoadState.ready)
+            IconButton(
+              icon: const Icon(Icons.refresh),
+              tooltip: 'Rescan library',
+              onPressed: MediaPermissions.platformRequiresPermission ? _scanAndLoad : _loadFromDb,
+            ),
+        ],
+      ),
+      body: _buildBody(context),
+    );
+  }
+
+  Widget _buildBody(BuildContext context) {
+    switch (_state) {
+      case _LibraryLoadState.checkingPermission:
+      case _LibraryLoadState.scanning:
+        return const Center(child: CircularProgressIndicator());
+
+      case _LibraryLoadState.needsPermission:
+        return _PermissionPrompt(
+          title: 'Music access needed',
+          message:
+              'Ivoe Music needs permission to read audio files on this device before it can build your library.',
+          buttonLabel: 'Grant Access',
+          onPressed: _requestPermission,
+        );
+
+      case _LibraryLoadState.permanentlyDenied:
+        return _PermissionPrompt(
+          title: 'Music access denied',
+          message:
+              'Access was denied and can\'t be requested again automatically. Open system settings and enable the Music/Audio permission for Ivoe Music.',
+          buttonLabel: 'Open Settings',
+          onPressed: MediaPermissions.openSettings,
+        );
+
+      case _LibraryLoadState.ready:
+        if (_tracks.isEmpty) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    _error ??
+                        (MediaPermissions.platformRequiresPermission
+                            ? 'No tracks found on this device.'
+                            : 'No tracks found. Add music folders in Settings.'),
+                    textAlign: TextAlign.center,
+                  ),
+                  if (MediaPermissions.platformRequiresPermission) ...[
+                    const SizedBox(height: 12),
+                    OutlinedButton(onPressed: _scanAndLoad, child: const Text('Rescan')),
+                  ],
+                ],
+              ),
+            ),
           );
-        },
+        }
+        return ListView.builder(
+          itemCount: _tracks.length,
+          itemBuilder: (context, index) {
+            final track = _tracks[index];
+            return ListTile(
+              leading: const Icon(Icons.music_note),
+              title: Text(track.displayName),
+              subtitle: Text(track.displayArtist),
+              trailing: Text(track.durationString),
+              onTap: () => widget.playerService.playTrack(track),
+            );
+          },
+        );
+    }
+  }
+}
+
+/// Shared UI for the "permission needed" / "permission denied" states.
+class _PermissionPrompt extends StatelessWidget {
+  final String title;
+  final String message;
+  final String buttonLabel;
+  final VoidCallback onPressed;
+
+  const _PermissionPrompt({
+    required this.title,
+    required this.message,
+    required this.buttonLabel,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.folder_off, size: 56),
+            const SizedBox(height: 16),
+            Text(title, style: Theme.of(context).textTheme.titleLarge, textAlign: TextAlign.center),
+            const SizedBox(height: 8),
+            Text(message, textAlign: TextAlign.center),
+            const SizedBox(height: 20),
+            FilledButton(onPressed: onPressed, child: Text(buttonLabel)),
+          ],
+        ),
       ),
     );
   }

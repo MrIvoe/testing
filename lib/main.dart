@@ -5,8 +5,10 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:audio_service/audio_service.dart';
 
 import 'core/plugin/plugin_registry.dart';
+import 'core/service/audio_handler.dart';
 import 'core/service/player_service.dart';
 import 'core/service/library_service.dart';
 import 'core/service/batch_job_scheduler.dart';
@@ -20,8 +22,20 @@ import 'ui/screens/home_screen.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Real playback engine (just_audio) wired to the OS media session
+  // (notification, lock screen, headset buttons) via audio_service.
+  final audioHandler = await AudioService.init(
+    builder: () => IvoeAudioHandler(),
+    config: const AudioServiceConfig(
+      androidNotificationChannelId: 'com.example.ivoe_music.channel.audio',
+      androidNotificationChannelName: 'Ivoe Music playback',
+      androidNotificationIcon: 'mipmap/ic_launcher',
+      androidNotificationOngoing: true,
+    ),
+  );
+
   // Initialize core services
-  final playerService = PlayerService();
+  final playerService = PlayerService()..attachHandler(audioHandler);
   final library = TrackLibrary();
   final tagIO = TagIO();
   final batchJobScheduler = BatchJobScheduler();

@@ -9,13 +9,14 @@ build/
 .dart_tool/
 
 # Android
+# NOTE: java/, kotlin/, res/, and gradle.properties are hand-authored / one-time
+# generated project source (MainActivity, launch theme, icons, build flags) —
+# they must be committed or the project will not build on a fresh checkout.
 android/app/build/
 android/gradlew
+android/gradlew.bat
 android/local.properties
-android/app/src/main/java/
-android/app/src/main/kotlin/
-android/app/src/main/res/
-android/gradle.properties
+android/key.properties
 
 # IDE
 .idea/

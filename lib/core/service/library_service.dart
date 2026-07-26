@@ -12,12 +12,14 @@ library;
 import 'dart:async';
 import 'dart:io';
 import 'package:logger/logger.dart';
+import 'package:on_audio_query/on_audio_query.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
 import '../model/track.dart';
 import '../model/album_artist_playlist.dart';
+import 'media_permissions.dart';
 
 /// Interface for platform-specific media indexers.
 abstract class Indexer {
@@ -66,6 +68,60 @@ class DesktopIndexer extends Indexer {
         }
       }
     }
+  }
+}
+
+/// Android/iOS indexer — scans the device's MediaStore for audio tracks
+/// via on_audio_query, rather than walking the filesystem directly (which
+/// is not reliable under scoped storage).
+///
+/// Requires the caller to have already obtained media permission via
+/// [MediaPermissions]; if permission is missing, [scan] returns an empty
+/// list rather than throwing, so callers should check permission state
+/// themselves to show the right UI (see [MediaPermissions]).
+class AndroidIndexer extends Indexer {
+  final OnAudioQuery _audioQuery = OnAudioQuery();
+  final Logger _logger = Logger();
+
+  @override
+  Future<List<Track>> scan() async {
+    final status = await MediaPermissions.currentStatus();
+    if (status != MediaPermissionResult.granted &&
+        status != MediaPermissionResult.notApplicable) {
+      _logger.w('AndroidIndexer.scan() called without granted media permission');
+      return [];
+    }
+
+    final songs = await _audioQuery.querySongs(
+      sortType: SongSortType.TITLE,
+      orderType: OrderType.ASC_OR_SMALLER,
+      uriType: UriType.EXTERNAL,
+      ignoreCase: true,
+    );
+
+    final tracks = <Track>[];
+    for (final song in songs) {
+      final path = song.data;
+      if (path.isEmpty) continue;
+
+      final ext = path.contains('.') ? path.split('.').last.toLowerCase() : '';
+      if (!supportedExtensions.contains(ext)) continue;
+
+      tracks.add(Track(
+        path: path,
+        title: song.title,
+        artist: (song.artist == null || song.artist == '<unknown>') ? null : song.artist,
+        album: (song.album == null || song.album == '<unknown>') ? null : song.album,
+        durationMs: song.duration ?? 0,
+        fileSizeBytes: song.size,
+        dateAdded: song.dateAdded != null
+            ? DateTime.fromMillisecondsSinceEpoch(song.dateAdded! * 1000)
+            : null,
+      ));
+    }
+
+    _logger.i('Indexed ${tracks.length} tracks via MediaStore (on_audio_query)');
+    return tracks;
   }
 }
 

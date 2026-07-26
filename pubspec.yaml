@@ -28,6 +28,9 @@ dependencies:
   # Audio Indexing
   on_audio_query: ^2.9.0
 
+  # Runtime permissions (Android storage/media, notifications for playback service)
+  permission_handler: ^11.3.1
+
   # Tag Reading/Writing
   flutter_media_metadata: ^1.0.0
 
